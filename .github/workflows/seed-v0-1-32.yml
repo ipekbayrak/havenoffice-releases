@@ -1,0 +1,52 @@
+name: One-Shot Seed v0.1.32 from R2 CDN
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror signed v0.1.32 assets from Cloudflare CDN to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/assets
+          cd /tmp/assets
+          BASE="https://havenoffice-dl.ipekbayrak.com.tr"
+          curl -fsSL "$BASE/windows/latest.yml" -o latest.yml &
+          curl -fsSL "$BASE/windows/release.json" -o release-windows.json &
+          curl -fsSL "$BASE/desktop/latest-mac.yml" -o latest-mac.yml &
+          curl -fsSL "$BASE/desktop/release.json" -o release-macos.json &
+          curl -fsSL "$BASE/linux/latest-linux.yml" -o latest-linux.yml &
+          curl -fsSL "$BASE/linux/release.json" -o release-linux.json &
+          curl -fsSL "$BASE/windows/HavenOffice-0.1.32-x64-setup.exe.blockmap" -o HavenOffice-0.1.32-x64-setup.exe.blockmap &
+          curl -fsSL "$BASE/desktop/HavenOffice-0.1.32-universal.dmg.blockmap" -o HavenOffice-0.1.32-universal.dmg.blockmap &
+          curl -fsSL "$BASE/desktop/HavenOffice-0.1.32-universal-mac.zip.blockmap" -o HavenOffice-0.1.32-universal-mac.zip.blockmap &
+          curl -fsSL "$BASE/windows/HavenOffice-0.1.32-x64-setup.exe" -o HavenOffice-0.1.32-x64-setup.exe &
+          curl -fsSL "$BASE/windows/HavenOffice-0.1.32-portable.exe" -o HavenOffice-0.1.32-portable.exe &
+          curl -fsSL "$BASE/desktop/HavenOffice-0.1.32-universal.dmg" -o HavenOffice-0.1.32-universal.dmg &
+          curl -fsSL "$BASE/desktop/HavenOffice-0.1.32-universal-mac.zip" -o HavenOffice-0.1.32-universal-mac.zip &
+          curl -fsSL "$BASE/linux/HavenOffice-0.1.32-x64.AppImage" -o HavenOffice-0.1.32-x64.AppImage &
+          curl -fsSL "$BASE/linux/HavenOffice-0.1.32-x64.deb" -o HavenOffice-0.1.32-x64.deb &
+          curl -fsSL "$BASE/linux/HavenOffice-0.1.32-x64.rpm" -o HavenOffice-0.1.32-x64.rpm &
+          wait
+
+          cp HavenOffice-0.1.32-x64-setup.exe HavenOffice-latest-x64-setup.exe
+          cp HavenOffice-0.1.32-portable.exe  HavenOffice-latest-portable.exe
+          cp HavenOffice-0.1.32-universal.dmg HavenOffice-latest-universal.dmg
+          cp HavenOffice-0.1.32-x64.AppImage  HavenOffice-latest-x64.AppImage
+          cp HavenOffice-0.1.32-x64.deb       HavenOffice-latest-x64.deb
+          cp HavenOffice-0.1.32-x64.rpm       HavenOffice-latest-x64.rpm
+
+          ls -lh
+          if ! gh release view v0.1.32 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release create v0.1.32 \
+              --repo "${{ github.repository }}" \
+              --title "HavenOffice v0.1.32" \
+              --notes "Official multi-platform release (Windows x64, macOS Universal signed & Apple-notarized, Linux x64 AppImage/DEB/RPM). Older releases are automatically pruned." \
+              --draft
+          fi
+          gh release upload v0.1.32 /tmp/assets/* --repo "${{ github.repository }}" --clobber
+          gh release edit v0.1.32 --repo "${{ github.repository }}" --draft=false --latest
